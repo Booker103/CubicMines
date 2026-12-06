@@ -1,0 +1,19 @@
+CUBIC MINES - WEB COMPLETA
+===========================
+Contenido
+  index.html, mundo.html, caracteristicas.html, galeria.html, novedades.html,
+  jugar.html, comunidad.html, 404.html   -> las paginas
+  assets/   -> estilos y codigo
+  demo/     -> la demo jugable
+  img/      -> imagenes de la web
+  logo/     -> logotipo: PNG transparente, SVG, solo texto y version con fondo oscuro
+
+Como publicarla en GitHub Pages
+  1. Sube TODO el contenido de esta carpeta a la raiz de tu repositorio.
+  2. En Settings > Pages elige la rama main y la carpeta / (root).
+  3. Espera uno o dos minutos y abre la direccion que te muestre GitHub.
+
+Antes de publicar
+  - Cuando tengas Discord, cambia el boton "Proximamente" de comunidad.html por tu enlace de invitacion.
+  - Cambia las fechas de novedades.html por las reales.
+  - Sustituye las imagenes de img/ (hero, explora, construye, amigos, g1 a g6) por tus capturas, con los mismos nombres.
