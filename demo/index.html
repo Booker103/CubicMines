@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cubic Mines · Demo</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#070d27;font-family:"Nunito",system-ui,sans-serif;color:#fff;user-select:none}
+canvas{display:block;width:100%;height:100%}
+#ov{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:.9rem;text-align:center;padding:1rem;background:rgba(7,13,39,.82);cursor:pointer}
+#ov h1{font:2rem "Lilita One","Arial Black",sans-serif;color:#ffc83d;text-shadow:0 3px 0 #7a3b00}
+#ov p{color:#c4d3f5;max-width:34rem;line-height:1.6}
+#ov kbd{background:#12286e;border:2px solid #2f6fd6;border-radius:6px;padding:0 .4rem;font:inherit;font-weight:800}
+#go{font:1.2rem "Lilita One","Arial Black",sans-serif;text-transform:uppercase;padding:.8rem 1.8rem;border-radius:12px;border:3px solid #7dffb2;background:linear-gradient(#2fd47b,#128a49);box-shadow:0 0 22px rgba(34,195,107,.5)}
+#hud{position:fixed;inset:0;pointer-events:none}
+#cross{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;opacity:.9}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff;mix-blend-mode:difference}
+#cross:before{left:8px;top:0;width:2px;height:18px}#cross:after{top:8px;left:0;height:2px;width:18px}
+#bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+#bar div{width:54px;height:54px;border-radius:8px;border:3px solid rgba(255,255,255,.35);background:rgba(7,13,39,.6);display:grid;place-items:center;position:relative}
+#bar div.on{border-color:#ffc83d;transform:translateY(-6px);box-shadow:0 0 14px rgba(255,200,61,.7)}
+#bar i{width:32px;height:32px;border-radius:4px;border:2px solid rgba(0,0,0,.5);box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.2)}
+#bar b{position:absolute;top:1px;left:5px;font-size:.7rem}
+#st{position:absolute;top:12px;left:14px;font-weight:800;text-shadow:0 2px 4px #000;line-height:1.6}
+#nm{position:absolute;bottom:84px;width:100%;text-align:center;font-weight:800;text-shadow:0 2px 4px #000}
+.tb{position:absolute;pointer-events:auto;width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:rgba(7,13,39,.55);color:#fff;font-size:1.6rem;display:none;padding:0}.touch .tb{display:block}
+#js{display:none;position:absolute;left:28px;bottom:120px;width:110px;height:110px;border-radius:50%;border:3px solid rgba(255,255,255,.4);background:rgba(7,13,39,.35)}.touch #js{display:block}.touch #bar{bottom:auto;top:12px;transform:translateX(-50%) scale(.75)}.touch #st{top:70px}
+#toast{position:absolute;top:18%;width:100%;text-align:center;font:1.5rem "Lilita One","Arial Black",sans-serif;color:#ffc83d;text-shadow:0 2px 0 #000;opacity:0;transition:opacity .4s}
+</style></head><body>
+<div id="hud"><div id="cross"></div><div id="st"></div><div id="toast"></div><div id="nm"></div><div id="bar"></div><div id="js"></div><button class="tb" data-a="j" style="right:22px;bottom:150px">⤒</button><button class="tb" data-a="b" style="right:100px;bottom:110px">⛏</button><button class="tb" data-a="p" style="right:22px;bottom:230px">🧱</button><button class="tb" data-a="n" style="right:100px;bottom:200px">⏭</button></div>
+<div id="ov"><h1>Cubic Mines · Demo</h1>
+<p>Un trocito del mundo para probar: excava, encuentra <b>oro</b> y <b>cristales</b>, y construye lo que quieras.</p>
+<p><kbd>W A S D</kbd> mover · <kbd>Espacio</kbd> saltar · <kbd>Shift</kbd> correr · <kbd>Clic izq.</kbd> romper · <kbd>Clic der.</kbd> colocar · <kbd>1-9</kbd> o rueda: elegir bloque · <kbd>R</kbd> reaparecer · <kbd>Esc</kbd> pausa</p>
+<p>En el móvil: joystick a la izquierda para moverte, desliza a la derecha para mirar y usa los botones para saltar, romper y colocar.</p>
+<button id="go" type="button">Haz clic para jugar</button><p id="err" style="color:#ff9a9a"></p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+if(typeof THREE==="undefined"){document.getElementById("err").textContent="No se pudo cargar el motor 3D. Revisa tu conexión y recarga.";throw 0}
+const W=64,D=64,H=40,world=new Uint8Array(W*D*H),I=(x,y,z)=>x+z*W+y*W*D;
+const get=(x,y,z)=>(x<0||z<0||y<0||x>=W||z>=D||y>=H)?0:world[I(x,y,z)],solid=(x,y,z)=>get(x,y,z)!==0;
+const BL={1:["Hierba",0x5fae45,0x8b5e3c],2:["Tierra",0x8b5e3c],3:["Piedra",0x8a8d91],4:["Arena",0xe8d58c],5:["Tablones",0xc8975a],6:["Ladrillo",0xa85543],7:["Lana roja",0xcc2a2a],8:["Lana azul",0x3a52d0],9:["Mármol",0xecedf1],10:["Tronco",0x6b4a2b],11:["Hojas",0x3f9a3a],12:["Oro",0xecc231],13:["Cristal",0x4fd0ff]};
+const hex=c=>"#"+c.toString(16).padStart(6,"0");
+/* mundo */
+const h2=(x,z)=>{const n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n)};
+const r3=(x,y,z)=>{const n=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453;return n-Math.floor(n)};
+function vn(x,z){const a=Math.floor(x),b=Math.floor(z),f=x-a,g=z-b,u=f*f*(3-2*f),v=g*g*(3-2*g);
+return(h2(a,b)*(1-u)+h2(a+1,b)*u)*(1-v)+(h2(a,b+1)*(1-u)+h2(a+1,b+1)*u)*v}
+const hh=(x,z)=>Math.floor(13+vn(x/24,z/24)*12+vn(x/9,z/9)*4+vn(x/4,z/4)*1.5);
+for(let x=0;x<W;x++)for(let z=0;z<D;z++){const h=hh(x,z),sand=h<=15;
+ for(let y=0;y<=h;y++){let t=y===h?(sand?4:1):y>h-4?(sand?4:2):3;
+  if(t===3&&y>0){const r=r3(x,y,z);if(r<.012)t=12;else if(r>.994&&y<14)t=13}world[I(x,y,z)]=t}}
+for(let x=3;x<W-3;x++)for(let z=3;z<D-3;z++){const h=hh(x,z);
+ if(get(x,h,z)===1&&r3(x,5,z)>.985){const k=4+Math.floor(r3(z,1,x)*2);
+  for(let y=1;y<=k;y++)world[I(x,h+y,z)]=10;
+  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=k-1;dy<=k+1;dy++){
+   if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-k)<4&&!solid(x+dx,h+dy,z+dz))world[I(x+dx,h+dy,z+dz)]=11}}}
+/* malla */
+const F=[[1,0,0,.8,[1,0,0,1,1,0,1,1,1,1,0,1]],[-1,0,0,.8,[0,0,1,0,1,1,0,1,0,0,0,0]],[0,1,0,1,[0,1,0,0,1,1,1,1,1,1,1,0]],
+[0,-1,0,.5,[0,0,1,0,0,0,1,0,0,1,0,1]],[0,0,1,.65,[1,0,1,1,1,1,0,1,1,0,0,1]],[0,0,-1,.65,[0,0,0,0,1,0,1,1,0,1,0,0]]];
+const cc=new THREE.Color();let mesh;
+function build(){const P=[],C=[],X=[];let n=0;
+ for(let y=0;y<H;y++)for(let z=0;z<D;z++)for(let x=0;x<W;x++){const t=world[I(x,y,z)];if(!t)continue;const b=BL[t];
+  const j=.94+r3(x,y,z)*.12;
+  for(const f of F){if(solid(x+f[0],y+f[1],z+f[2]))continue;
+   for(let k=0;k<4;k++){const px=f[4][k*3],py=f[4][k*3+1],pz=f[4][k*3+2];
+    let col=b[1];if(t===1&&f[1]===0&&py===0)col=b[2];
+    cc.setHex(col);const s=f[3]*j;P.push(x+px,y+py,z+pz);C.push(cc.r*s,cc.g*s,cc.b*s)}
+   X.push(n,n+1,n+2,n,n+2,n+3);n+=4}}
+ const g=new THREE.BufferGeometry();
+ g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));g.setAttribute("color",new THREE.Float32BufferAttribute(C,3));g.setIndex(X);
+ if(mesh){mesh.geometry.dispose();mesh.geometry=g}else{mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));scene.add(mesh)}}
+/* escena */
+const sky=0xaee0ff,scene=new THREE.Scene();scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,28,85);
+const cam=new THREE.PerspectiveCamera(75,1,.05,200);cam.rotation.order="YXZ";
+const rd=new THREE.WebGLRenderer({antialias:true});rd.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(rd.domElement);
+function fit(){rd.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener("resize",fit);fit();
+const hl=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004,1.004,1.004)),new THREE.LineBasicMaterial({color:0x000000}));hl.visible=false;scene.add(hl);
+build();
+/* jugador */
+const p={x:W/2,y:0,z:D/2,vx:0,vy:0,vz:0,yaw:0,pitch:0,ground:false};
+function spawn(){p.x=W/2+.5;p.z=D/2+.5;let y=H-1;while(y>0&&!solid(Math.floor(p.x),y,Math.floor(p.z)))y--;p.y=y+1.05;p.vx=p.vy=p.vz=0}spawn();
+const hit=(x,y,z)=>{for(let a=Math.floor(x-.3);a<=Math.floor(x+.3);a++)for(let b=Math.floor(y);b<=Math.floor(y+1.78);b++)for(let c=Math.floor(z-.3);c<=Math.floor(z+.3);c++)if(solid(a,b,c))return true;return false};
+const keys={};addEventListener("keydown",e=>{keys[e.code]=1;if(e.code==="KeyR")spawn();if(/^Digit[1-9]$/.test(e.code))sel(+e.code.slice(5)-1);if(e.code==="Space")e.preventDefault()});addEventListener("keyup",e=>keys[e.code]=0);
+/* hotbar */
+const hb=[1,2,3,4,5,6,7,8,9],bar=document.getElementById("bar"),nm=document.getElementById("nm");let cur=0;
+bar.innerHTML=hb.map((t,i)=>`<div><b>${i+1}</b><i style="background:${hex(BL[t][1])}"></i></div>`).join("");
+function sel(i){cur=(i+9)%9;[...bar.children].forEach((d,k)=>d.classList.toggle("on",k===cur));nm.textContent=BL[hb[cur]][0]}sel(0);
+addEventListener("wheel",e=>sel(cur+(e.deltaY>0?1:-1)));
+/* ray */
+function ray(){const d=new THREE.Vector3();cam.getWorldDirection(d);const o=cam.position;let x=Math.floor(o.x),y=Math.floor(o.y),z=Math.floor(o.z),px=x,py=y,pz=z;
+ const m=(a,v,c)=>v===0?Infinity:(v>0?c+1-a:a-c)/Math.abs(v),dl=v=>v===0?Infinity:1/Math.abs(v);
+ let tx=m(o.x,d.x,x),ty=m(o.y,d.y,y),tz=m(o.z,d.z,z),t=0;
+ while(t<=6){if(solid(x,y,z))return{x,y,z,px,py,pz};px=x;py=y;pz=z;
+  if(tx<ty&&tx<tz){t=tx;tx+=dl(d.x);x+=Math.sign(d.x)}else if(ty<tz){t=ty;ty+=dl(d.y);y+=Math.sign(d.y)}else{t=tz;tz+=dl(d.z);z+=Math.sign(d.z)}}return null}
+const st=document.getElementById("st"),toast=document.getElementById("toast");let gold=0,cry=0,tt;
+function say(s){toast.textContent=s;toast.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>toast.style.opacity=0,1100)}
+function upd(){st.innerHTML=`🟡 Oro: ${gold}<br>💎 Cristales: ${cry}`}upd();
+let ac;function snd(f,d,ty,v,sl){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f*sl),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(t+d)}catch(e){}}
+function doAct(btn){const r=ray();if(!r)return;
+ if(btn===0){const t=get(r.x,r.y,r.z);if(r.y===0)return;world[I(r.x,r.y,r.z)]=0;snd(170,.12,"sawtooth",.12,.4);
+  if(t===12){gold++;say("+1 Oro");upd();setTimeout(()=>snd(700,.18,"triangle",.14,1.8),90)}if(t===13){cry++;say("+1 Cristal");upd();setTimeout(()=>snd(900,.2,"triangle",.14,1.8),90)}build()}
+ else if(btn===2){if(r.px===r.x&&r.py===r.y&&r.pz===r.z)return;const i=I(r.px,r.py,r.pz);if(r.py>=H)return;world[i]=hb[cur];
+  if(hit(p.x,p.y,p.z))world[i]=0;else{snd(300,.09,"square",.07,.6);build()}}}
+addEventListener("mousedown",e=>{if(document.pointerLockElement===rd.domElement)doAct(e.button)});
+addEventListener("contextmenu",e=>e.preventDefault());
+/* entrada / pausa */
+const ov=document.getElementById("ov");
+const isT="ontouchstart" in window||navigator.maxTouchPoints>0;if(isT)document.body.classList.add("touch");
+let tOn=false;const on=()=>!!document.pointerLockElement||tOn,tj={f:0,s:0};let jid=null,jo,lid=null,lp;
+ov.onclick=()=>{if(isT){tOn=true;ov.style.display="none"}else rd.domElement.requestPointerLock()};
+const cl=v=>Math.max(-1,Math.min(1,v)),cv=rd.domElement;
+cv.addEventListener("touchstart",e=>{if(!tOn)return;for(const t of e.changedTouches){if(t.clientX<innerWidth*.4&&jid===null){jid=t.identifier;jo=[t.clientX,t.clientY]}else if(lid===null){lid=t.identifier;lp=[t.clientX,t.clientY]}}e.preventDefault()},{passive:false});
+cv.addEventListener("touchmove",e=>{for(const t of e.changedTouches){if(t.identifier===jid){tj.s=cl((t.clientX-jo[0])/45);tj.f=cl(-(t.clientY-jo[1])/45)}else if(t.identifier===lid){p.yaw-=(t.clientX-lp[0])*.006;p.pitch=Math.max(-1.55,Math.min(1.55,p.pitch-(t.clientY-lp[1])*.006));lp=[t.clientX,t.clientY]}}e.preventDefault()},{passive:false});
+const te=e=>{for(const t of e.changedTouches){if(t.identifier===jid){jid=null;tj.f=tj.s=0}if(t.identifier===lid)lid=null}};
+cv.addEventListener("touchend",te);cv.addEventListener("touchcancel",te);
+document.querySelectorAll(".tb").forEach(b=>b.addEventListener("touchstart",e=>{e.preventDefault();const a=b.dataset.a;if(a==="j"){keys.Space=1;setTimeout(()=>keys.Space=0,150)}else if(a==="b")doAct(0);else if(a==="p")doAct(2);else sel(cur+1)},{passive:false}));
+/* dia y noche */
+const cN=new THREE.Color(0x0b1236),cD=new THREE.Color(sky),cW=new THREE.Color(0xff9a6b),tc=new THREE.Color();
+function dayNight(now){const k=Math.max(0,Math.min(1,((Math.sin((now/180000+.25)*6.2832)*.5+.5)-.2)/.5));
+ tc.copy(cN).lerp(cD,k).lerp(cW,Math.max(0,1-Math.abs(k-.5)*2)*.55);scene.background.copy(tc);scene.fog.color.copy(tc);mesh.material.color.setScalar(.4+.6*k)}
+document.addEventListener("pointerlockchange",()=>ov.style.display=document.pointerLockElement?"none":"grid");
+addEventListener("mousemove",e=>{if(!document.pointerLockElement)return;p.yaw-=e.movementX*.0023;p.pitch=Math.max(-1.55,Math.min(1.55,p.pitch-e.movementY*.0023))});
+/* bucle */
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(on()){const sp=keys.ShiftLeft?8:5,f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+tj.f,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+tj.s;
+  const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw),l=Math.hypot(f,s)||1;
+  p.vx=(-sn*f+cs*s)/l*sp;p.vz=(-cs*f-sn*s)/l*sp;p.vy-=28*dt;if(keys.Space&&p.ground){p.vy=9;p.ground=false}
+  let nx=p.x+p.vx*dt;if(!hit(nx,p.y,p.z))p.x=nx;let nz=p.z+p.vz*dt;if(!hit(p.x,p.y,nz))p.z=nz;
+  let ny=p.y+p.vy*dt;if(hit(p.x,ny,p.z)){if(p.vy<0)p.ground=true;p.vy=0}else{p.y=ny;p.ground=false}
+  if(p.y<-10)spawn()}
+ cam.position.set(p.x,p.y+1.62,p.z);cam.rotation.set(p.pitch,p.yaw,0);
+ const r=on()?ray():null;dayNight(now);hl.visible=!!r;if(r)hl.position.set(r.x+.5,r.y+.5,r.z+.5);
+ rd.render(scene,cam)}
+requestAnimationFrame(loop);
+</script></body></html>
