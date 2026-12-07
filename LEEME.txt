@@ -14,6 +14,7 @@ Como publicarla en GitHub Pages
   3. Espera uno o dos minutos y abre la direccion que te muestre GitHub.
 
 Antes de publicar
+  - Las imagenes de img/juego/ salen del proyecto del juego (iconos, renders de mascota, kart y mobiliario, emojis y la mascota de OCUC Games).
   - Cuando tengas Discord, cambia el boton "Proximamente" de comunidad.html por tu enlace de invitacion.
   - Cambia las fechas de novedades.html por las reales.
   - Sustituye las imagenes de img/ (hero, explora, construye, amigos, g1 a g6) por tus capturas, con los mismos nombres.
