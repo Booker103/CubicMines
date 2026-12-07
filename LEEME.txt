@@ -18,3 +18,11 @@ Antes de publicar
   - Cuando tengas Discord, cambia el boton "Proximamente" de comunidad.html por tu enlace de invitacion.
   - Cambia las fechas de novedades.html por las reales.
   - Sustituye las imagenes de img/ (hero, explora, construye, amigos, g1 a g6) por tus capturas, con los mismos nombres.
+
+Idiomas
+  La web detecta el idioma del navegador: espanol o ingles. Si es otro, o no se puede detectar,
+  pregunta al entrar. El boton ES/EN del menu cambia el idioma y se recuerda.
+
+Para activar itch.io
+  En comunidad.html busca la tarjeta "itch.io" y cambia <span class="btn off">Proximamente</span>
+  por <a class="btn b" href="TU-PAGINA.itch.io" rel="noopener">Ver en itch.io</a> (usa la direccion publica de tu pagina, no el dashboard).

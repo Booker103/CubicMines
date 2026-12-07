@@ -35,6 +35,9 @@ canvas{display:block;width:100%;height:100%}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 if(typeof THREE==="undefined"){document.getElementById("err").textContent="No se pudo cargar el motor 3D. Revisa tu conexión y recarga.";throw 0}
+const EN=(()=>{try{var s=localStorage.getItem("cm_lang");if(s)return s==="en"}catch(e){}var a=navigator.languages||[navigator.language||""];for(var i=0;i<a.length;i++){var c=String(a[i]).toLowerCase();if(c.indexOf("es")===0)return false;if(c.indexOf("en")===0)return true}return false})();
+const TR={Hierba:"Grass",Tierra:"Dirt",Piedra:"Stone",Arena:"Sand",Tablones:"Planks",Ladrillo:"Brick","Lana roja":"Red wool","Lana azul":"Blue wool","Mármol":"Marble",Tronco:"Log",Hojas:"Leaves",Oro:"Gold",Cristal:"Crystal",Cristales:"Crystals"},tr=s=>EN&&TR[s]?TR[s]:s;
+if(EN)document.getElementById("ov").innerHTML='<h1>Cubic Mines · Demo</h1><p>A little piece of the world to try: dig, find <b>gold</b> and <b>crystals</b>, and build whatever you like.</p><p><kbd>W A S D</kbd> move · <kbd>Space</kbd> jump · <kbd>Shift</kbd> run · <kbd>Left click</kbd> break · <kbd>Right click</kbd> place · <kbd>1-9</kbd> or wheel: choose block · <kbd>R</kbd> respawn · <kbd>Esc</kbd> pause</p><p>On mobile: left joystick to move, drag on the right to look and use the buttons to jump, break and place.</p><button id="go" type="button">Click to play</button><p id="err" style="color:#ff9a9a"></p>';
 const W=64,D=64,H=40,world=new Uint8Array(W*D*H),I=(x,y,z)=>x+z*W+y*W*D;
 const get=(x,y,z)=>(x<0||z<0||y<0||x>=W||z>=D||y>=H)?0:world[I(x,y,z)],solid=(x,y,z)=>get(x,y,z)!==0;
 const BL={1:["Hierba",0x5fae45,0x8b5e3c],2:["Tierra",0x8b5e3c],3:["Piedra",0x8a8d91],4:["Arena",0xe8d58c],5:["Tablones",0xc8975a],6:["Ladrillo",0xa85543],7:["Lana roja",0xcc2a2a],8:["Lana azul",0x3a52d0],9:["Mármol",0xecedf1],10:["Tronco",0x6b4a2b],11:["Hojas",0x3f9a3a],12:["Oro",0xecc231],13:["Cristal",0x4fd0ff]};
@@ -83,7 +86,7 @@ const keys={};addEventListener("keydown",e=>{keys[e.code]=1;if(e.code==="KeyR")s
 /* hotbar */
 const hb=[1,2,3,4,5,6,7,8,9],bar=document.getElementById("bar"),nm=document.getElementById("nm");let cur=0;
 bar.innerHTML=hb.map((t,i)=>`<div><b>${i+1}</b><i style="background:${hex(BL[t][1])}"></i></div>`).join("");
-function sel(i){cur=(i+9)%9;[...bar.children].forEach((d,k)=>d.classList.toggle("on",k===cur));nm.textContent=BL[hb[cur]][0]}sel(0);
+function sel(i){cur=(i+9)%9;[...bar.children].forEach((d,k)=>d.classList.toggle("on",k===cur));nm.textContent=tr(BL[hb[cur]][0])}sel(0);
 addEventListener("wheel",e=>sel(cur+(e.deltaY>0?1:-1)));
 /* ray */
 function ray(){const d=new THREE.Vector3();cam.getWorldDirection(d);const o=cam.position;let x=Math.floor(o.x),y=Math.floor(o.y),z=Math.floor(o.z),px=x,py=y,pz=z;
@@ -93,11 +96,11 @@ function ray(){const d=new THREE.Vector3();cam.getWorldDirection(d);const o=cam.
   if(tx<ty&&tx<tz){t=tx;tx+=dl(d.x);x+=Math.sign(d.x)}else if(ty<tz){t=ty;ty+=dl(d.y);y+=Math.sign(d.y)}else{t=tz;tz+=dl(d.z);z+=Math.sign(d.z)}}return null}
 const st=document.getElementById("st"),toast=document.getElementById("toast");let gold=0,cry=0,tt;
 function say(s){toast.textContent=s;toast.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>toast.style.opacity=0,1100)}
-function upd(){st.innerHTML=`🟡 Oro: ${gold}<br>💎 Cristales: ${cry}`}upd();
+function upd(){st.innerHTML=`🟡 ${tr("Oro")}: ${gold}<br>💎 ${tr("Cristales")}: ${cry}`}upd();
 let ac;function snd(f,d,ty,v,sl){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f*sl),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(t+d)}catch(e){}}
 function doAct(btn){const r=ray();if(!r)return;
  if(btn===0){const t=get(r.x,r.y,r.z);if(r.y===0)return;world[I(r.x,r.y,r.z)]=0;snd(170,.12,"sawtooth",.12,.4);
-  if(t===12){gold++;say("+1 Oro");upd();setTimeout(()=>snd(700,.18,"triangle",.14,1.8),90)}if(t===13){cry++;say("+1 Cristal");upd();setTimeout(()=>snd(900,.2,"triangle",.14,1.8),90)}build()}
+  if(t===12){gold++;say(EN?"+1 Gold":"+1 Oro");upd();setTimeout(()=>snd(700,.18,"triangle",.14,1.8),90)}if(t===13){cry++;say(EN?"+1 Crystal":"+1 Cristal");upd();setTimeout(()=>snd(900,.2,"triangle",.14,1.8),90)}build()}
  else if(btn===2){if(r.px===r.x&&r.py===r.y&&r.pz===r.z)return;const i=I(r.px,r.py,r.pz);if(r.py>=H)return;world[i]=hb[cur];
   if(hit(p.x,p.y,p.z))world[i]=0;else{snd(300,.09,"square",.07,.6);build()}}}
 addEventListener("mousedown",e=>{if(document.pointerLockElement===rd.domElement)doAct(e.button)});
