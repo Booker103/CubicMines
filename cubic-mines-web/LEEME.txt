@@ -1,0 +1,27 @@
+CUBIC MINES - WEB COMPLETA
+===========================
+Contenido
+  index.html, mundo.html, caracteristicas.html, galeria.html, novedades.html,
+  jugar.html, comunidad.html, 404.html   -> las paginas
+  assets/   -> estilos y codigo
+  demo/     -> la demo jugable
+  img/      -> imagenes de la web
+  logo/     -> logotipo: PNG transparente, SVG, solo texto y version con fondo oscuro
+
+Como publicarla en GitHub Pages
+  1. Sube TODO el contenido de esta carpeta a la raiz de tu repositorio.
+  2. En Settings > Pages elige la rama main y la carpeta / (root).
+  3. Espera uno o dos minutos y abre la direccion que te muestre GitHub.
+
+Antes de publicar
+  - Las imagenes de img/juego/ salen del proyecto del juego (iconos, renders de mascota, kart y mobiliario, emojis y la mascota de OCUC Games).
+  - Cambia las fechas de novedades.html por las reales.
+  - Sustituye las imagenes de img/ (hero, explora, construye, amigos, g1 a g6) por tus capturas, con los mismos nombres.
+
+Idiomas
+  La web detecta el idioma del navegador: espanol o ingles. Si es otro, o no se puede detectar,
+  pregunta al entrar. El boton ES/EN del menu cambia el idioma y se recuerda.
+
+Para activar itch.io
+  En comunidad.html busca la tarjeta "itch.io" y cambia <span class="btn off">Proximamente</span>
+  por <a class="btn b" href="TU-PAGINA.itch.io" rel="noopener">Ver en itch.io</a> (usa la direccion publica de tu pagina, no el dashboard).
